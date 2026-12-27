@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Environment variables / secrets
+.env
+
+# Runtime generated data (SQLite DB, uploads, vector store, generated reports)
+data/uploads/
+data/chroma_db/
+data/reports/
+data/*.db
+data/*.db-journal
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

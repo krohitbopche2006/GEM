@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Government e-Marketplace (GeM) | Integrated AI Bid Compliance Verification Platform</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            gem: {
+              navy: '#0b3c5d',
+              darkNavy: '#07273e',
+              orange: '#f37021',
+              saffron: '#ff9933',
+              green: '#138808',
+              grayBg: '#f4f6f9',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background: #f4f6f9; color: #1e293b; }
+    .custom-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    @keyframes ticker { 0% { transform: translateX(100%); } 100% { transform: translateX(-100%); } }
+    .animate-ticker { display: inline-block; white-space: nowrap; animation: ticker 36s linear infinite; }
+    .animate-ticker:hover { animation-play-state: paused; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased">
+
+  <!-- Tricolor Top Stripe -->
+  <div class="h-1.5 w-full flex">
+    <div class="w-1/3 bg-[#ff9933]"></div>
+    <div class="w-1/3 bg-white"></div>
+    <div class="w-1/3 bg-[#138808]"></div>
+  </div>
+
+  <!-- Top Utility Bar -->
+  <div class="bg-slate-900 text-slate-300 text-[11px] py-1.5 px-4 sm:px-8 border-b border-slate-700">
+    <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-2">
+      <div class="flex items-center space-x-3">
+        <span class="font-semibold text-white">भारत सरकार | Government of India</span>
+        <span class="text-slate-600">|</span>
+        <span class="hidden sm:inline">Ministry of Commerce &amp; Industry (Prototype)</span>
+      </div>
+      <div class="flex items-center space-x-3">
+        <span id="backendHealthBadge" class="inline-flex items-center gap-1.5 text-emerald-400 font-semibold">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          Connecting API...
+        </span>
+        <span class="text-slate-600">|</span>
+        <a href="/docs" target="_blank" class="hover:text-white underline decoration-slate-500">
+          <i class="fa fa-code mr-1"></i>API Docs
+        </a>
+        <span class="text-slate-600">|</span>
+        <button id="officerAuthBtn" onclick="openLoginModal()" class="text-amber-300 hover:text-white font-semibold">
+          <i class="fa fa-user-shield mr-1"></i>Officer Login
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Header -->
+  <header class="bg-white border-b-2 border-gem-orange shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-8 py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div class="flex items-center gap-3 cursor-pointer" onclick="navigateView('home')">
+        <div class="w-11 h-11 rounded-xl bg-gem-navy text-white flex items-center justify-center shadow-md border-2 border-gem-saffron font-black text-sm">
+          GeM
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold text-gem-navy leading-tight">
+            Government e-Marketplace <span class="text-gem-orange">Verify AI</span>
+          </h1>
+          <p class="text-[11px] text-slate-500">
+            Integrated Bid Compliance Verification Platform &bull; GFR 2017 &bull; PPP-MII 2020
+          </p>
+        </div>
+      </div>
+
+      <!-- Global Search -->
+      <div class="flex-1 max-w-md flex rounded-lg overflow-hidden border border-slate-300 focus-within:ring-2 focus-within:ring-gem-navy">
+        <input
+          id="globalSearchInput"
+          type="text"
+          placeholder="Search Bid No (e.g. GEM/2026/B/598214) or keyword..."
+          class="flex-1 text-xs px-3 py-2 focus:outline-none"
+          onkeydown="if(event.key==='Enter') handleGlobalSearch()"
+        />
+        <button onclick="handleGlobalSearch()" class="bg-gem-orange hover:bg-orange-600 text-white px-4 text-xs font-bold">
+          <i class="fa fa-search"></i>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="openCreateTenderModal()" class="px-3 py-2 rounded-lg border border-gem-navy text-gem-navy hover:bg-slate-50 text-xs font-bold">
+          <i class="fa fa-plus mr-1"></i>New Tender
+        </button>
+        <button onclick="openLiveUploadModal()" class="px-3.5 py-2 rounded-lg bg-gem-navy hover:bg-gem-darkNavy text-white text-xs font-bold shadow-sm">
+          <i class="fa fa-cloud-arrow-up mr-1.5"></i>Upload Bid PDF
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Strip -->
+    <nav class="bg-gem-navy text-white text-xs font-medium">
+      <div class="max-w-7xl mx-auto px-4 sm:px-8 flex flex-wrap items-center justify-between">
+        <div class="flex items-center">
+          <button id="navLinkHome" onclick="navigateView('home')" class="py-3 px-4 bg-gem-darkNavy text-gem-saffron border-b-2 border-gem-saffron font-bold">
+            <i class="fa fa-house mr-1.5"></i>Portal Home
+          </button>
+          <button id="navLinkBids" onclick="navigateView('evaluation')" class="py-3 px-4 hover:bg-gem-darkNavy transition">
+            <i class="fa fa-clipboard-check mr-1.5"></i>Bid Compliance Dashboard
+          </button>
+          <button id="navLinkAudit" onclick="navigateView('audit')" class="py-3 px-4 hover:bg-gem-darkNavy transition">
+            <i class="fa fa-shield-halved mr-1.5"></i>Audit Logs &amp; Architecture
+          </button>
+        </div>
+
+        <!-- Before / After Toggle -->
+        <div class="flex items-center gap-2 py-2">
+          <span class="text-[10px] uppercase tracking-wider text-slate-300 hidden sm:inline">View Mode:</span>
+          <div class="bg-slate-800 p-0.5 rounded-md flex items-center text-[11px]">
+            <button id="btnModeClassic" onclick="toggleAiMode(false)" class="px-2.5 py-1 rounded text-slate-300 hover:text-white">
+              Manual (Before)
+            </button>
+            <button id="btnModeAi" onclick="toggleAiMode(true)" class="px-2.5 py-1 rounded bg-gem-orange text-white font-bold">
+              AI Assisted (After)
+            </button>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Ticker -->
+    <div class="bg-amber-50 border-b border-amber-200 text-amber-900 text-[11px] py-1 overflow-hidden">
+      <div class="animate-ticker font-medium">
+        <i class="fa fa-bullhorn text-gem-orange mr-1.5"></i>
+        Real Full-Stack Implementation: FastAPI Backend + SQLite (5-Table ER Schema) + PyPDF/Tesseract OCR Parser + ChromaDB RAG Search + ReportLab TEC Audit PDF Export &bull; Demo Officer Login: officer@gem.gov.in / gem2026 &bull; Group No. 10, OIST
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="flex-1">
+
+    <!-- ================= VIEW 1: HOME ================= -->
+    <section id="viewHomePage" class="space-y-6 pb-12">
+      <!-- Hero Banner -->
+      <div class="bg-gradient-to-r from-gem-navy via-[#0e4d75] to-slate-900 text-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-8 py-10 grid lg:grid-cols-5 gap-8 items-center">
+          <div class="lg:col-span-3 space-y-4">
+            <span class="inline-flex items-center gap-1.5 bg-white/10 border border-white/20 px-3 py-1 rounded-full text-[11px] font-semibold text-gem-saffron">
+              <i class="fa fa-microchip"></i>AI-Powered Bid Scrutiny Inside GeM Portal
+            </span>
+            <h2 class="text-2xl sm:text-4xl font-extrabold leading-tight">
+              Transforming Public Procurement <span class="text-gem-saffron">Compliance</span> in India
+            </h2>
+            <p class="text-sm text-slate-200 max-w-2xl leading-relaxed">
+              Procurement officers manually spend 2–4 weeks reading 50–200+ page vendor PDFs. Our platform parses bid PDFs automatically, verifies <strong>GFR 2017</strong>, <strong>PPP-MII (%)</strong>, <strong>MSME</strong>, and <strong>ISO expiry</strong> rules with exact page proof, and generates TEC audit-ready PDF reports in seconds.
+            </p>
+            <div class="flex flex-wrap gap-3 pt-1">
+              <button onclick="openLiveUploadModal()" class="bg-gem-orange hover:bg-orange-600 text-white font-bold text-xs sm:text-sm px-5 py-2.5 rounded-lg shadow-lg">
+                <i class="fa fa-file-arrow-up mr-2"></i>Upload Bid PDF for AI Check
+              </button>
+              <button onclick="navigateView('evaluation')" class="bg-white/10 hover:bg-white/20 border border-white/30 text-white font-bold text-xs sm:text-sm px-5 py-2.5 rounded-lg">
+                <i class="fa fa-table-list mr-2"></i>Open Compliance Dashboard
+              </button>
+            </div>
+          </div>
+
+          <!-- Live Stats Mini Card -->
+          <div class="lg:col-span-2 bg-white/10 backdrop-blur border border-white/20 rounded-2xl p-5 space-y-3">
+            <div class="flex items-center justify-between text-xs border-b border-white/15 pb-2">
+              <span class="font-bold text-gem-saffron">LIVE SYSTEM SNAPSHOT</span>
+              <span class="text-emerald-300 font-mono" id="heroVectorStatus">RAG Ready</span>
+            </div>
+            <div class="grid grid-cols-2 gap-3 text-center">
+              <div class="bg-white/10 rounded-xl p-3">
+                <div class="text-2xl font-black" id="statTenders">0</div>
+                <div class="text-[11px] text-slate-200">Active GeM Tenders</div>
+              </div>
+              <div class="bg-white/10 rounded-xl p-3">
+                <div class="text-2xl font-black" id="statBids">0</div>
+                <div class="text-[11px] text-slate-200">Parsed Vendor Bids</div>
+              </div>
+              <div class="bg-emerald-500/20 border border-emerald-400/30 rounded-xl p-3">
+                <div class="text-2xl font-black text-emerald-300" id="statQualified">0</div>
+                <div class="text-[11px] text-emerald-100">Qualified Bids</div>
+              </div>
+              <div class="bg-red-500/20 border border-red-400/30 rounded-xl p-3">
+                <div class="text-2xl font-black text-red-300" id="statRedFlags">0</div>
+                <div class="text-[11px] text-red-100">Red Flags Caught</div>
+              </div>
+            </div>
+            <div class="text-[11px] text-slate-200 flex items-center justify-between pt-1">
+              <span>Total Active Tender Value:</span>
+              <strong class="text-white" id="statValueCr">₹ 0.00 Cr</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active GeM Tenders Grid -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-8 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-lg font-extrabold text-gem-navy">Active GeM Tenders (Live SQLite Database)</h3>
+            <p class="text-xs text-slate-500">Click any tender to inspect real parsed bids, clause scores, red flags, and downloadable PDF minutes.</p>
+          </div>
+          <button onclick="openCreateTenderModal()" class="bg-gem-navy text-white text-xs font-bold px-3.5 py-2 rounded-lg hover:bg-gem-darkNavy">
+            <i class="fa fa-plus mr-1"></i>Create Tender
+          </button>
+        </div>
+        <div id="tenderCardsGrid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- Base Paper vs Our Contribution -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-8">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs grid md:grid-cols-3 gap-5">
+          <div>
+            <div class="text-[11px] font-bold uppercase text-gem-orange">Problem Solved</div>
+            <h4 class="font-bold text-gem-navy mt-1">Manual Checking Takes Weeks</h4>
+            <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+              50–200+ pages per bidder, overlapping GFR 2017 &amp; PPP-MII rules, and easy-to-miss expired ISO certificates or missing CA signatures.
+            </p>
+          </div>
+          <div>
+            <div class="text-[11px] font-bold uppercase text-emerald-700">AI Improvement (After)</div>
+            <h4 class="font-bold text-gem-navy mt-1">Seconds + Page-Number Proof</h4>
+            <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+              Extracts entities via PyPDF/Tesseract OCR, checks 10 mandatory clauses automatically, flags fraud risks, and indexes clauses in ChromaDB for RAG Q&amp;A.
+            </p>
+          </div>
+          <div>
+            <div class="text-[11px] font-bold uppercase text-blue-700">Base Paper Upgrade</div>
+            <h4 class="font-bold text-gem-navy mt-1">Roshan &amp; Alam (IEEE 2025)</h4>
+            <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+              Extends general AI tender evaluation specifically for <strong>Indian GeM &amp; GFR 2017</strong> with MSME exemption, PPP-MII %, SHA-256 audit hashes, and TEC PDF output.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= VIEW 2: EVALUATION DASHBOARD ================= -->
+    <section id="viewBidEvaluation" class="hidden max-w-7xl mx-auto px-4 sm:px-8 py-6 space-y-5">
+      <!-- Tender Selector & Actions -->
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="activeTenderSelect" onchange="selectTender(this.value)" class="text-xs font-bold text-gem-navy bg-slate-100 border border-slate-300 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-gem-navy"></select>
+            <span id="tenderStageBadge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">ACTIVE</span>
+          </div>
+          <h2 id="activeTenderTitle" class="text-sm sm:text-base font-extrabold text-slate-900">Loading tender...</h2>
+          <p id="activeTenderMeta" class="text-[11px] text-slate-500"></p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="downloadNitPdf()" class="px-3 py-2 text-xs font-semibold rounded-lg border border-slate-300 hover:bg-slate-50">
+            <i class="fa fa-file-pdf text-red-500 mr-1"></i>NIT PDF
+          </button>
+          <button onclick="rescanActiveTender()" class="px-3 py-2 text-xs font-semibold rounded-lg border border-slate-300 hover:bg-slate-50">
+            <i id="refreshIcon" class="fa fa-sync-alt mr-1"></i>Re-Scan Bids
+          </button>
+          <button onclick="openLiveUploadModal()" class="px-3.5 py-2 text-xs font-bold rounded-lg bg-gem-orange hover:bg-orange-600 text-white">
+            <i class="fa fa-cloud-arrow-up mr-1"></i>Upload Vendor PDF
+          </button>
+          <button onclick="downloadAuditReport()" class="px-3.5 py-2 text-xs font-bold rounded-lg bg-gem-navy hover:bg-gem-darkNavy text-white">
+            <i class="fa fa-download mr-1"></i>Audit Report PDF
+          </button>
+        </div>
+      </div>
+
+      <!-- 3-Stage GeM Workflow Stepper -->
+      <div class="bg-white rounded-xl border border-slate-200 p-4 grid sm:grid-cols-3 gap-4 items-center">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold"><i class="fa fa-check"></i></div>
+          <div>
+            <div class="text-xs font-bold text-slate-800">Stage 1: Bid Submission &amp; OCR</div>
+            <div class="text-[10px] text-slate-500">PDF parsed with SHA-256 hash proof</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-full bg-gem-orange text-white flex items-center justify-center text-xs font-bold">2</div>
+          <div>
+            <div class="text-xs font-bold text-slate-800">Stage 2: Technical Compliance Check</div>
+            <div class="text-[10px] text-slate-500">GFR 2017, MII %, MSME, ISO Rules</div>
+          </div>
+        </div>
+        <button id="btnUnlockStage3" onclick="unlockFinancialStage()" class="flex items-center gap-3 text-left p-2 rounded-lg border border-dashed border-slate-300 hover:bg-slate-50 transition">
+          <div id="step3Icon" class="w-8 h-8 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-xs font-bold">
+            <i class="fa fa-lock"></i>
+          </div>
+          <div>
+            <div id="step3Title" class="text-xs font-bold text-slate-800">Stage 3: Financial Opening</div>
+            <div id="step3Sub" class="text-[10px] text-slate-500">Click to Endorse TEC &amp; Decrypt L1</div>
+          </div>
+        </button>
+      </div>
+
+      <!-- AI Banner (Hidden in Manual Before Mode) -->
+      <div id="aiBanner" class="bg-gradient-to-r from-gem-navy to-slate-900 text-white rounded-xl p-4 border-l-4 border-gem-saffron flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="text-xs">
+          <strong class="text-gem-saffron"><i class="fa fa-wand-magic-sparkles mr-1"></i>AI Assisted Mode Active:</strong>
+          Showing automated compliance scores, red-flag alerts, and PDF page citations extracted directly by the FastAPI backend.
+        </div>
+        <span class="text-[10px] font-mono bg-white/10 px-2.5 py-1 rounded">SQLite + ChromaDB RAG Live</span>
+      </div>
+
+      <!-- Table + Chart Grid -->
+      <div class="grid lg:grid-cols-3 gap-5">
+        <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+          <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-extrabold text-gem-navy">Evaluated Vendor Bids</h3>
+            <select id="statusFilter" onchange="renderBiddersTable()" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1 bg-white">
+              <option value="ALL">All Statuses</option>
+              <option value="QUALIFIED">Qualified Only</option>
+              <option value="CONDITIONAL">Conditional Only</option>
+              <option value="DISQUALIFIED">Disqualified Only</option>
+            </select>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 text-slate-600 uppercase text-[10px] tracking-wider border-b border-slate-200">
+                <tr>
+                  <th class="p-3">Bidder / Ref No.</th>
+                  <th class="p-3">Turnover &amp; EMD</th>
+                  <th class="p-3">Make in India</th>
+                  <th class="p-3">AI Score</th>
+                  <th class="p-3">Decision</th>
+                  <th class="p-3 text-center">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="bidderTableBody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Score Chart -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-xs p-4 flex flex-col">
+          <h3 class="text-sm font-extrabold text-gem-navy mb-2">Bidder Score Comparison</h3>
+          <div class="relative flex-1 min-h-[240px]">
+            <canvas id="scoreChart"></canvas>
+          </div>
+          <p class="text-[10px] text-slate-400 mt-2">Weights: Financial 35% &bull; Technical 35% &bull; Statutory 30%</p>
+        </div>
+      </div>
+
+      <!-- Side-by-Side Matrix -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="p-4 border-b border-slate-100">
+          <h3 class="text-sm font-extrabold text-gem-navy">Dynamic Side-by-Side Compliance Matrix</h3>
+          <p class="text-[11px] text-slate-500">Generated dynamically from SQLite <code>COMPLIANCE_RESULT</code> records.</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead id="matrixHead" class="bg-slate-50 text-slate-700 border-b border-slate-200"></thead>
+            <tbody id="matrixBody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= VIEW 3: AUDIT LOGS & ARCHITECTURE ================= -->
+    <section id="viewAuditLogs" class="hidden max-w-7xl mx-auto px-4 sm:px-8 py-6 space-y-5">
+      <div class="grid md:grid-cols-2 gap-5">
+        <div class="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
+          <h3 class="text-sm font-extrabold text-gem-navy"><i class="fa fa-database mr-1.5 text-gem-orange"></i>5-Table ER Schema (SQLite)</h3>
+          <ul class="text-xs space-y-2 text-slate-700">
+            <li><code class="font-bold text-gem-navy">BUYER_OFFICER</code> — PK <code>officer_id</code>, name, department, designation, email, bcrypt <code>password_hash</code></li>
+            <li><code class="font-bold text-gem-navy">TENDER</code> — PK <code>tender_id</code>, FK <code>officer_id</code>, <code>bid_number</code>, <code>min_turnover_req</code>, <code>mii_local_percent</code>, closing_date</li>
+            <li><code class="font-bold text-gem-navy">VENDOR</code> — PK <code>vendor_id</code>, <code>company_name</code>, <code>gstin_number</code>, <code>msme_registered</code>, <code>annual_turnover</code></li>
+            <li><code class="font-bold text-gem-navy">BID_SUBMISSION</code> — PK <code>bid_id</code>, FK <code>tender_id</code>, FK <code>vendor_id</code>, <code>overall_ai_score</code>, <code>qualification_status</code>, <code>audit_hash</code></li>
+            <li><code class="font-bold text-gem-navy">COMPLIANCE_RESULT</code> — PK <code>check_id</code>, FK <code>bid_id</code>, <code>clause_name</code>, <code>ai_status</code>, <code>red_flag</code>, <code>page_reference</code></li>
+          </ul>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
+          <h3 class="text-sm font-extrabold text-gem-navy"><i class="fa fa-microchip mr-1.5 text-gem-orange"></i>Live Engine Diagnostics</h3>
+          <div id="healthDiagnostics" class="text-xs space-y-2 text-slate-700">Loading...</div>
+          <div class="pt-2 flex flex-wrap gap-2">
+            <a href="/docs" target="_blank" class="text-xs font-bold bg-gem-navy text-white px-3 py-1.5 rounded-lg">Open Swagger /docs</a>
+            <a href="/api/health" target="_blank" class="text-xs font-bold border border-slate-300 px-3 py-1.5 rounded-lg">View /api/health JSON</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="p-4 border-b border-slate-100">
+          <h3 class="text-sm font-extrabold text-gem-navy">Immutable System Audit Trail</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 text-slate-600 uppercase text-[10px]">
+              <tr>
+                <th class="p-3">Time (UTC)</th>
+                <th class="p-3">Actor</th>
+                <th class="p-3">Action</th>
+                <th class="p-3">Details</th>
+              </tr>
+            </thead>
+            <tbody id="auditLogTableBody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-slate-900 text-slate-400 text-[11px] py-4 px-4 sm:px-8 border-t border-slate-800">
+    <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-2">
+      <span><strong class="text-white">Group No. 10 — OIST Bhopal</strong> | Kanika Chadha, Kishan Patle, Krohit Bopche, Himanshu Pattaiya, Mayank</span>
+      <span>Academic Prototype based on GeM GTC 2024, GFR 2017 &amp; DPIIT PPP-MII 2020</span>
+    </div>
+  </footer>
+
+  <!-- ================= MODAL: CLAUSE SCRUTINY ================= -->
+  <div id="scrutinyModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-3 sm:p-6">
+    <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="bg-gem-navy text-white p-4 flex items-start justify-between gap-3">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h3 id="modalVendorName" class="font-bold text-base">Vendor</h3>
+            <span id="modalVendorStatusBadge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500">QUALIFIED</span>
+          </div>
+          <p id="modalVendorBidNo" class="text-xs text-slate-300 mt-0.5"></p>
+        </div>
+        <button onclick="closeScrutinyModal()" class="text-slate-300 hover:text-white"><i class="fa fa-times text-lg"></i></button>
+      </div>
+
+      <div class="p-5 overflow-y-auto custom-scroll space-y-4 flex-1">
+        <div id="modalAlertBox" class="p-3.5 rounded-lg border text-xs"></div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+            <div class="text-[10px] uppercase text-slate-500 font-bold">Overall AI Score</div>
+            <div id="modalOverallScore" class="text-xl font-black text-gem-navy">0%</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+            <div class="text-[10px] uppercase text-slate-500 font-bold">Financial (35%)</div>
+            <div id="modalFinScore" class="text-xl font-bold text-emerald-700">0%</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+            <div class="text-[10px] uppercase text-slate-500 font-bold">Technical (35%)</div>
+            <div id="modalTechScore" class="text-xl font-bold text-blue-700">0%</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+            <div class="text-[10px] uppercase text-slate-500 font-bold">Statutory (30%)</div>
+            <div id="modalStatScore" class="text-xl font-bold text-amber-700">0%</div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+          <span><strong>Audit Hash:</strong> <code id="modalAuditHash" class="text-gem-navy"></code></span>
+          <a id="modalViewPdfLink" href="#" target="_blank" class="text-gem-orange font-bold hover:underline">
+            <i class="fa fa-file-pdf mr-1"></i>Open Submitted Bid PDF
+          </a>
+        </div>
+
+        <div>
+          <h4 class="text-xs font-extrabold text-gem-navy uppercase tracking-wide mb-2">Clause-by-Clause Verification &amp; PDF Page Proof</h4>
+          <div id="modalClauseList" class="space-y-2"></div>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-2">
+          <label class="text-xs font-bold text-slate-700">Officer Remarks (saved to SQLite Audit Trail):</label>
+          <input id="modalDecisionNote" type="text" placeholder="Enter clarification request or approval remark..." class="w-full text-xs border border-slate-300 rounded-lg px-3 py-2" />
+        </div>
+      </div>
+
+      <div class="bg-slate-100 px-5 py-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200">
+        <button onclick="deleteCurrentBid()" class="px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100 rounded-lg">
+          <i class="fa fa-trash mr-1"></i>Remove Bid
+        </button>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="submitBidDecision('CLARIFICATION_REQUESTED')" class="px-3.5 py-2 text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white rounded-lg">
+            Request Clarification
+          </button>
+          <button onclick="submitBidDecision('ENDORSED')" class="px-3.5 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg">
+            Endorse Qualification
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: LIVE PDF UPLOAD ================= -->
+  <div id="liveUploadModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="text-sm font-extrabold text-gem-navy">Upload Real Vendor Bid PDF</h3>
+          <p class="text-[11px] text-slate-500">Parsed live by FastAPI + PyPDF/Tesseract OCR + GFR Rule Engine</p>
+        </div>
+        <button onclick="closeLiveUploadModal()" class="text-slate-400 hover:text-slate-600"><i class="fa fa-times"></i></button>
+      </div>
+
+      <div>
+        <label class="text-xs font-bold text-slate-700 block mb-1">Target Tender:</label>
+        <select id="uploadTenderSelect" class="w-full text-xs border border-slate-300 rounded-lg p-2 bg-slate-50"></select>
+      </div>
+
+      <!-- Real File Picker -->
+      <label class="block border-2 border-dashed border-slate-300 hover:border-gem-navy rounded-xl p-5 text-center bg-slate-50 cursor-pointer transition">
+        <i class="fa fa-file-pdf text-3xl text-red-500 mb-2"></i>
+        <div id="selectedFileLabel" class="text-xs font-bold text-slate-800">Click to choose a Vendor Bid PDF file</div>
+        <div class="text-[10px] text-slate-500 mt-1">PDF up to 50 MB (or use sample PDF profile below)</div>
+        <input id="bidPdfFileInput" type="file" accept=".pdf" class="hidden" onchange="onBidFilePicked(this)" />
+      </label>
+
+      <div class="relative flex items-center py-1">
+        <div class="flex-grow border-t border-slate-200"></div>
+        <span class="shrink mx-3 text-[10px] uppercase text-slate-400 font-bold">OR Test With Built-In Real Sample PDF</span>
+        <div class="flex-grow border-t border-slate-200"></div>
+      </div>
+
+      <div>
+        <select id="uploadSampleProfile" class="w-full text-xs border border-slate-300 rounded-lg p-2 bg-slate-50">
+          <option value="technova">TechNova Systems (Compliant, ₹3.42 Cr, 64% MII)</option>
+          <option value="bharat">Bharat Infotech (Conditional, Unsigned MII Form)</option>
+          <option value="zenith">Zenith Cyber (Disqualified, Expired ISO &amp; Low Turnover)</option>
+          <option value="apex">Apex Infra (Qualified, ₹4.10 Cr, Bank Guarantee)</option>
+        </select>
+      </div>
+
+      <div id="scanProgressWrap" class="hidden space-y-1.5 bg-slate-50 border border-slate-200 rounded-lg p-3">
+        <div class="flex justify-between text-[11px]">
+          <span id="scanStepText" class="font-bold text-gem-navy">Uploading PDF to backend...</span>
+          <span id="scanPercentText" class="font-mono font-bold">25%</span>
+        </div>
+        <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+          <div id="scanProgressBar" class="h-2 bg-gem-orange rounded-full transition-all duration-300" style="width:25%"></div>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+        <button onclick="closeLiveUploadModal()" class="px-4 py-2 text-xs text-slate-600 hover:bg-slate-100 rounded-lg">Cancel</button>
+        <button id="btnStartScan" onclick="runRealBidUpload()" class="px-4 py-2 text-xs font-bold text-white bg-gem-navy hover:bg-gem-darkNavy rounded-lg">
+          <i class="fa fa-bolt mr-1"></i>Scan &amp; Audit Bid
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: CREATE TENDER ================= -->
+  <div id="createTenderModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+    <form onsubmit="submitNewTender(event)" class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-3">
+      <div class="flex justify-between items-center border-b border-slate-100 pb-2">
+        <h3 class="text-sm font-extrabold text-gem-navy">Create New GeM Tender</h3>
+        <button type="button" onclick="closeCreateTenderModal()" class="text-slate-400 hover:text-slate-600"><i class="fa fa-times"></i></button>
+      </div>
+      <div class="grid grid-cols-2 gap-3 text-xs">
+        <div>
+          <label class="font-bold text-slate-600">Bid Number*</label>
+          <input name="bid_number" required placeholder="GEM/2026/B/700112" class="w-full border border-slate-300 rounded-lg p-2 mt-1" />
+        </div>
+        <div>
+          <label class="font-bold text-slate-600">Category</label>
+          <input name="category" value="IT & HPC Servers" class="w-full border border-slate-300 rounded-lg p-2 mt-1" />
+        </div>
+        <div class="col-span-2">
+          <label class="font-bold text-slate-600">Tender Title*</label>
+          <input name="title" required placeholder="GPU Compute Nodes for AI Lab (Qty 6)" class="w-full border border-slate-300 rounded-lg p-2 mt-1" />
+        </div>
+        <div>
+          <label class="font-bold text-slate-600">Min Turnover (Cr)</label>
+          <input name="min_turnover_req" type="number" step="0.1" value="1.5" class="w-full border border-slate-300 rounded-lg p-2 mt-1" />
+        </div>
+        <div>
+          <label class="font-bold text-slate-600">Min MII Local (%)</label>
+          <input name="mii_local_percent" type="number" value="50" class="w-full border border-slate-300 rounded-lg p-2 mt-1" />
+        </div>
+        <div>
+          <label class="font-bold text-slate-600">Min CPU Cores</label>
+          <input name="min_cores" type="number" value="64" class="w-full border border-slate-300 rounded-lg p-2 mt-1" />
+        </div>
+        <div>
+          <label class="font-bold text-slate-600">Min RAM (GB)</label>
+          <input name="min_ram_gb" type="number" value="512" class="w-full border border-slate-300 rounded-lg p-2 mt-1" />
+        </div>
+        <div>
+          <label class="font-bold text-slate-600">Est. Value (Cr)</label>
+          <input name="estimated_value_cr" type="number" step="0.1" value="2.0" class="w-full border border-slate-300 rounded-lg p-2 mt-1" />
+        </div>
+        <div>
+          <label class="font-bold text-slate-600">Closing Date</label>
+          <input name="closing_date" type="date" value="2027-03-15" class="w-full border border-slate-300 rounded-lg p-2 mt-1" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+        <button type="button" onclick="closeCreateTenderModal()" class="px-4 py-2 text-xs text-slate-600 rounded-lg hover:bg-slate-100">Cancel</button>
+        <button type="submit" class="px-4 py-2 text-xs font-bold bg-gem-navy text-white rounded-lg">Save Tender</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ================= MODAL: OFFICER LOGIN ================= -->
+  <div id="loginModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+    <form onsubmit="submitLogin(event)" class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+      <div class="flex justify-between items-center border-b border-slate-100 pb-2">
+        <h3 class="text-sm font-extrabold text-gem-navy"><i class="fa fa-user-shield mr-1.5 text-gem-orange"></i>Officer Sign In</h3>
+        <button type="button" onclick="closeLoginModal()" class="text-slate-400 hover:text-slate-600"><i class="fa fa-times"></i></button>
+      </div>
+      <div class="text-[11px] bg-blue-50 border border-blue-200 rounded-lg p-2.5 text-blue-900">
+        Demo credentials:<br />
+        <code>officer@gem.gov.in</code> / <code>gem2026</code><br />
+        <code>kanika@oist.edu.in</code> / <code>oist2026</code>
+      </div>
+      <div class="space-y-2 text-xs">
+        <input id="loginEmail" type="email" required value="officer@gem.gov.in" class="w-full border border-slate-300 rounded-lg p-2.5" placeholder="Email" />
+        <input id="loginPassword" type="password" required value="gem2026" class="w-full border border-slate-300 rounded-lg p-2.5" placeholder="Password" />
+      </div>
+      <div id="loginError" class="hidden text-xs text-red-600 font-semibold"></div>
+      <button type="submit" class="w-full bg-gem-navy hover:bg-gem-darkNavy text-white text-xs font-bold py-2.5 rounded-lg">
+        Sign In (bcrypt Auth)
+      </button>
+    </form>
+  </div>
+
+  <!-- ================= FLOATING GeM AI SAHAYAK ================= -->
+  <div class="fixed bottom-5 right-5 z-40">
+    <button onclick="toggleSahayak()" class="bg-gem-navy hover:bg-gem-darkNavy text-white px-4 py-3 rounded-full shadow-2xl border-2 border-gem-saffron flex items-center gap-2 text-xs font-bold">
+      <i class="fa fa-robot text-gem-saffron"></i>GeM AI Sahayak
+    </button>
+    <div id="sahayakWindow" class="hidden absolute bottom-14 right-0 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-300 overflow-hidden flex flex-col h-[430px]">
+      <div class="bg-gem-navy text-white px-4 py-3 flex items-center justify-between">
+        <div>
+          <div class="text-xs font-bold">GeM AI Sahayak (RAG)</div>
+          <div class="text-[10px] text-emerald-300">ChromaDB + Live SQLite Context</div>
+        </div>
+        <button onclick="toggleSahayak()" class="text-slate-300 hover:text-white"><i class="fa fa-times"></i></button>
+      </div>
+      <div id="sahayakChatLogs" class="flex-1 p-3 overflow-y-auto custom-scroll space-y-2.5 bg-slate-50 text-xs">
+        <div class="bg-white p-2.5 rounded-lg border border-slate-200 text-slate-700">
+          Namaste! Main <strong>GeM AI Sahayak</strong> hoon. Aap mujhse kisi bhi bidder (TechNova, Bharat, Zenith, Apex), expired ISO, ya GFR 2017 / PPP-MII rule ke baare mein pooch sakte hain.
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          <button onclick="sendQuickSahayak('Zenith kyu disqualify hua?')" class="text-[10px] bg-blue-50 text-gem-navy border border-blue-200 px-2 py-1 rounded-full hover:bg-blue-100">Zenith red flags?</button>
+          <button onclick="sendQuickSahayak('Qualified bidders kaun hain?')" class="text-[10px] bg-blue-50 text-gem-navy border border-blue-200 px-2 py-1 rounded-full hover:bg-blue-100">Qualified bidders?</button>
+          <button onclick="sendQuickSahayak('GFR 149 aur PPP-MII rule kya hai?')" class="text-[10px] bg-blue-50 text-gem-navy border border-blue-200 px-2 py-1 rounded-full hover:bg-blue-100">GFR 149 &amp; MII?</button>
+        </div>
+      </div>
+      <form onsubmit="handleSahayakSubmit(event)" class="p-2.5 bg-white border-t border-slate-200 flex gap-2">
+        <input id="sahayakInput" type="text" placeholder="Ask about a bid or GFR rule..." class="flex-1 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-gem-navy" />
+        <button type="submit" class="bg-gem-orange text-white px-3 py-1.5 rounded-lg text-xs font-bold"><i class="fa fa-paper-plane"></i></button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast" class="hidden fixed top-5 right-5 z-[60] bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-lg shadow-xl border-l-4 border-gem-saffron"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
